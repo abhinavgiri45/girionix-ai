@@ -116,7 +116,7 @@ export default function ImageStudio({ activeModel, isLocalMode = false, onOpenVi
           },
           { role: 'user', content: `Expand for ${selectedStyle}: "${prompt}"` }
         ],
-        model: activeModel?.id || 'deepseek/deepseek-chat',
+        model: activeModel?.id || 'nvidia/nemotron-3.5-super-vl:free',
         onChunk: (chunk, acc) => { enhanced = acc; }
       });
 

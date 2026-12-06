@@ -15,10 +15,10 @@ dist-ssr
 
 # Environment variables & secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
 
 # Editor directories and files
 .vscode/*

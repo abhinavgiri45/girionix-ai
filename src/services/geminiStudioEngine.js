@@ -120,11 +120,7 @@ export const geminiStudioEngine = {
         return universalCfg.apiKey.trim();
       }
 
-      // Check Vite & process environment variables
-      const envKey = (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_GEMINI_API_KEY || import.meta.env?.GEMINI_API_KEY || import.meta.env?.VITE_GOOGLE_API_KEY || import.meta.env?.GOOGLE_API_KEY)) || 
-                     (typeof process !== 'undefined' && (process.env?.VITE_GEMINI_API_KEY || process.env?.GEMINI_API_KEY || process.env?.VITE_GOOGLE_API_KEY || process.env?.GOOGLE_API_KEY)) || '';
-      if (envKey && envKey.trim()) return envKey.trim();
-
+      // Direct Gemini key is only read from user-configured browser storage (never baked into frontend bundle)
       return '';
     } catch (_) {
       return '';
@@ -440,7 +436,9 @@ export const geminiStudioEngine = {
     // 2. OpenRouter & Multi-Provider Cascade (Resolving official Gemini model IDs)
     try {
       const studioModelMeta = OFFICIAL_GEMINI_MODELS.find(m => m.id === model);
-      const openRouterModel = studioModelMeta?.openRouterId || 'google/gemini-2.5-pro';
+      const openRouterModel = studioModelMeta?.id?.includes('flash')
+        ? 'baidu/ernie-5.5-flash-preview:free'
+        : 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
       const messages = [];
       if (systemInstruction) {

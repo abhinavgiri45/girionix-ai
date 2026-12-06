@@ -709,6 +709,7 @@ export default function MessageItem({
   onOpenStudioTab,
   onPinMessage,
   onEditMessage,
+  onRetryMessage,
   onOpenDiff,
   onOpenDownload
 }) {
@@ -1155,6 +1156,27 @@ export default function MessageItem({
             <div className="space-y-3.5">
               {renderContent(translatedText || message.content)}
             </div>
+
+            {/* Stream Interruption Notice (Preserves partial output & offers explicit retry) */}
+            {(message.isInterrupted || message.isError) && (
+              <div className="mt-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-amber-200 font-sans">
+                  {message.isInterrupted
+                    ? `⚠️ Stream interrupted mid-response (${message.interruptionReason || 'connection closed'}). Partial output preserved.`
+                    : 'Request could not be completed.'}
+                </span>
+                {onRetryMessage && (
+                  <button
+                    type="button"
+                    onClick={() => onRetryMessage(message.id)}
+                    className="px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Retry</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Interactive Mind Map Component */}
             {isMindMapMessage && (

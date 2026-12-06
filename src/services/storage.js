@@ -43,38 +43,6 @@ const getEnvVar = (keys) => {
   return '';
 };
 
-const DEFAULT_FREELLMAPI_KEY = getEnvVar([
-  'VITE_FREELLMAPI_API_KEY',
-  'FREELLMAPI_API_KEY',
-  'VITE_FREELLMAPI_KEY',
-  'FREELLMAPI_KEY'
-]);
-
-const DEFAULT_FREELLMAPI_BASE_URL = getEnvVar([
-  'VITE_FREELLMAPI_BASE_URL',
-  'FREELLMAPI_BASE_URL',
-  'VITE_FREELLMAPI_URL',
-  'FREELLMAPI_URL'
-]) || 'http://localhost:31415/v1';
-
-const DEFAULT_OPENROUTER_KEY = getEnvVar([
-  'VITE_OPENROUTER_API_KEY',
-  'OPENROUTER_API_KEY',
-  'VITE_OPENROUTER_KEY',
-  'OPENROUTER_KEY',
-  'VITE_API_KEY',
-  'API_KEY'
-]);
-
-const DEFAULT_GEMINI_KEY = getEnvVar([
-  'VITE_GEMINI_API_KEY',
-  'GEMINI_API_KEY',
-  'VITE_GOOGLE_API_KEY',
-  'GOOGLE_API_KEY',
-  'VITE_GEMINI_KEY',
-  'GEMINI_KEY'
-]);
-
 const DEFAULT_REPLICATE_TOKEN = getEnvVar([
   'VITE_REPLICATE_API_TOKEN',
   'REPLICATE_API_TOKEN',
@@ -82,34 +50,6 @@ const DEFAULT_REPLICATE_TOKEN = getEnvVar([
   'REPLICATE_TOKEN',
   'VITE_REPLICATE_API_KEY',
   'REPLICATE_API_KEY'
-]);
-
-const DEFAULT_GROQ_KEY = getEnvVar([
-  'VITE_GROQ_API_KEY',
-  'GROQ_API_KEY',
-  'VITE_GROQ_KEY',
-  'GROQ_KEY'
-]);
-
-const DEFAULT_DEEPSEEK_KEY = getEnvVar([
-  'VITE_DEEPSEEK_API_KEY',
-  'DEEPSEEK_API_KEY',
-  'VITE_DEEPSEEK_KEY',
-  'DEEPSEEK_KEY'
-]);
-
-const DEFAULT_OPENAI_KEY = getEnvVar([
-  'VITE_OPENAI_API_KEY',
-  'OPENAI_API_KEY',
-  'VITE_OPENAI_KEY',
-  'OPENAI_KEY'
-]);
-
-const DEFAULT_ANTHROPIC_KEY = getEnvVar([
-  'VITE_ANTHROPIC_API_KEY',
-  'ANTHROPIC_API_KEY',
-  'VITE_ANTHROPIC_KEY',
-  'ANTHROPIC_KEY'
 ]);
 
 export const isRevokedToken = (token) => {
@@ -240,9 +180,23 @@ const safeRemoveItem = (key) => {
   delete memoryStore[key];
 };
 
-// Token initialization (safe: preserves all user and environment tokens)
+// Migrate obsolete FreeLLMAPI localStorage entries to OpenRouter backend
 try {
-  // Intentionally non-destructive: valid keys are never purged
+  if (typeof localStorage !== 'undefined') {
+    const savedProvider = localStorage.getItem('girionix_universal_provider');
+    const savedBaseUrl = localStorage.getItem('girionix_custom_base_url') || '';
+    if (
+      savedProvider === 'freellmapi' ||
+      savedBaseUrl.includes('31415') ||
+      savedBaseUrl.includes('3001') ||
+      savedBaseUrl.includes('freellmapi')
+    ) {
+      localStorage.setItem('girionix_universal_provider', 'openrouter');
+      localStorage.setItem('girionix_custom_base_url', 'https://openrouter.ai/api/v1');
+    }
+    localStorage.removeItem('girionix_freellmapi_key');
+    localStorage.removeItem('girionix_freellmapi_base_url');
+  }
 } catch (_) {}
 
 export const storage = {
@@ -396,51 +350,31 @@ export const storage = {
 
   getApiKey: () => {
     try {
-      // 1. Custom API key saved in localStorage (highest priority - user's explicit setting)
+      // 1. Custom API key saved in localStorage (optional user override)
       const customKey = safeGetItem('girionix_custom_api_key');
       if (customKey && customKey.trim()) return customKey.trim();
 
-      // 2. Main OpenRouter / Universal key saved in localStorage
+      // 2. User-entered key saved in localStorage
       const savedKey = safeGetItem(KEYS.API_KEY);
       if (savedKey && savedKey.trim()) return savedKey.trim();
 
-      // 3. Direct Google Gemini key in localStorage (only if specifically configured)
+      // 3. Direct Google Gemini key in localStorage (only if user configured)
       const directGemini = safeGetItem('girionix_gemini_api_key');
       if (directGemini && directGemini.trim()) return directGemini.trim();
     } catch (_) {}
 
-    // 4. Fallback to Environment Variables (Vite client-side)
-    if (DEFAULT_FREELLMAPI_KEY) return DEFAULT_FREELLMAPI_KEY;
-    if (DEFAULT_OPENROUTER_KEY) return DEFAULT_OPENROUTER_KEY;
-    if (DEFAULT_GEMINI_KEY) return DEFAULT_GEMINI_KEY;
-    if (DEFAULT_GROQ_KEY) return DEFAULT_GROQ_KEY;
-    if (DEFAULT_DEEPSEEK_KEY) return DEFAULT_DEEPSEEK_KEY;
-    if (DEFAULT_OPENAI_KEY) return DEFAULT_OPENAI_KEY;
-    if (DEFAULT_ANTHROPIC_KEY) return DEFAULT_ANTHROPIC_KEY;
+    // Server-side OpenRouter keys are never stored in frontend bundle env vars
     return '';
-  },
-
-  getFreeLlmApiKey: () => {
-    return safeGetItem('girionix_freellmapi_key') || DEFAULT_FREELLMAPI_KEY || '';
-  },
-
-  getFreeLlmApiBaseUrl: () => {
-    return safeGetItem('girionix_freellmapi_base_url') || DEFAULT_FREELLMAPI_BASE_URL || 'http://localhost:31415/v1';
-  },
-
-  setFreeLlmApiConfig: (key, baseUrl) => {
-    if (key !== undefined) safeSetItem('girionix_freellmapi_key', (key || '').trim());
-    if (baseUrl !== undefined) safeSetItem('girionix_freellmapi_base_url', (baseUrl || '').trim());
   },
 
   getOpenRouterKey: () => {
     try {
       const customKey = safeGetItem('girionix_custom_api_key');
-      if (customKey && (customKey.startsWith('sk-or-') || customKey.trim())) return customKey.trim();
+      if (customKey && customKey.trim()) return customKey.trim();
       const savedKey = safeGetItem(KEYS.API_KEY);
       if (savedKey && savedKey.trim()) return savedKey.trim();
     } catch (_) {}
-    return DEFAULT_OPENROUTER_KEY || '';
+    return '';
   },
 
   getGeminiKey: () => {
@@ -450,7 +384,7 @@ export const storage = {
       const custom = safeGetItem('girionix_custom_api_key');
       if (custom && custom.startsWith('AIzaSy')) return custom.trim();
     } catch (_) {}
-    return DEFAULT_GEMINI_KEY || '';
+    return '';
   },
 
   getGroqKey: () => {
@@ -458,7 +392,7 @@ export const storage = {
       const custom = safeGetItem('girionix_custom_api_key');
       if (custom && custom.startsWith('gsk_')) return custom.trim();
     } catch (_) {}
-    return DEFAULT_GROQ_KEY || '';
+    return '';
   },
 
   getDeepSeekKey: () => {
@@ -466,7 +400,7 @@ export const storage = {
       const custom = safeGetItem('girionix_custom_api_key');
       if (custom && (custom.startsWith('sk-') && !custom.startsWith('sk-or-') && !custom.startsWith('sk-ant-') && !custom.startsWith('sk-proj-'))) return custom.trim();
     } catch (_) {}
-    return DEFAULT_DEEPSEEK_KEY || '';
+    return '';
   },
 
   setApiKey: (key) => {
@@ -480,11 +414,7 @@ export const storage = {
       } else {
         // If user configured OpenRouter or other provider, clear obsolete Gemini direct key so it never hijacks routing
         safeRemoveItem('girionix_gemini_api_key');
-        if (trimmed.startsWith('freellmapi-') || trimmed.startsWith('flm-')) {
-          safeSetItem('girionix_universal_provider', 'freellmapi');
-          safeSetItem('girionix_custom_base_url', DEFAULT_FREELLMAPI_BASE_URL || 'http://localhost:31415/v1');
-          safeSetItem('girionix_freellmapi_key', trimmed);
-        } else if (trimmed.startsWith('sk-or-')) {
+        if (trimmed.startsWith('sk-or-')) {
           safeSetItem('girionix_universal_provider', 'openrouter');
           safeSetItem('girionix_custom_base_url', 'https://openrouter.ai/api/v1');
         } else if (trimmed.startsWith('gsk_')) {

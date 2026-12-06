@@ -70,8 +70,17 @@ npm install
 ### 3. Setup Environment Variables
 Create a `.env` file in the root directory (based on `.env.example`):
 ```env
-VITE_OPENROUTER_API_KEY=your_openrouter_api_key_here
-VITE_REPLICATE_API_TOKEN=your_replicate_api_token_here
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY_1=
+OPENROUTER_API_KEY_2=
+OPENROUTER_API_KEY_3=
+OPENROUTER_API_KEY_4=
+OPENROUTER_API_KEY_5=
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_DEFAULT_MODEL=
+API_KEY_FALLBACK_ENABLED=true
+API_KEY_FALLBACK_ORDER=1,2,3,4,5
+API_KEY_MAX_RETRIES=5
 ```
 
 ### 4. Run Development Server
@@ -110,9 +119,13 @@ The native Android app version is fully integrated in the [`/android`](./android
    * **Framework preset:** `Vite`
    * **Build command:** `npm run build`
    * **Build output directory:** `dist`
-4. Under **Environment variables**, add:
-   * `VITE_OPENROUTER_API_KEY`
-   * `VITE_REPLICATE_API_TOKEN`
+4. Under **Environment variables / Secrets** (server-side), add:
+   * `AI_PROVIDER=openrouter`
+   * `OPENROUTER_API_KEY_1` through `OPENROUTER_API_KEY_5`
+   * `OPENROUTER_BASE_URL=https://openrouter.ai/api/v1`
+   * `API_KEY_FALLBACK_ENABLED=true`
+   * `API_KEY_FALLBACK_ORDER=1,2,3,4,5`
+   * `API_KEY_MAX_RETRIES=5`
 5. Click **Save and Deploy**.
 
 ---

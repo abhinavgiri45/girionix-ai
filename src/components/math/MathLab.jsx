@@ -237,7 +237,7 @@ export default function MathLab({ activeModel, isLocalMode = false }) {
             },
             { role: 'user', content: `Solve with step-by-step derivations:\n\n${customEquation}` }
           ],
-          model: activeModel?.id || 'openai/o3-mini',
+          model: activeModel?.id || 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
           onReasoningChunk: (chunk, full) => setReasoningTrace(full),
           onChunk: (chunk, full) => {
             fullContent = full;

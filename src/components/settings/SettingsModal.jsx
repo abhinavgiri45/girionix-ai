@@ -16,13 +16,17 @@ import {
   Heart,
   Calendar,
   Eye,
-  EyeOff
+  EyeOff,
+  Activity,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { storage } from '../../services/storage';
 import { openrouter } from '../../services/openrouter';
 import { universalApiEngine } from '../../services/universalApiEngine';
 import { geminiStudioEngine } from '../../services/geminiStudioEngine';
 import { giriOrbitBridge } from '../../services/giriOrbitBridge';
+import { diagnostics } from '../../services/diagnostics';
 
 export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
   const isNormalUser = !giriOrbitBridge.isOrbitMode();
@@ -46,13 +50,24 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
     } catch (_) { return true; }
   });
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [diagSnapshot, setDiagSnapshot] = useState(() => diagnostics.getSnapshot().current);
+  const [poolLoading, setPoolLoading] = useState(false);
+
+  useEffect(() => {
+    const onDiag = (e) => {
+      if (e.detail?.current) setDiagSnapshot(e.detail.current);
+    };
+    window.addEventListener('girionix:diagnostics-updated', onDiag);
+    return () => window.removeEventListener('girionix:diagnostics-updated', onDiag);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
       setShowToolsInHeader(storage.getSettings().showToolsInHeader !== false);
       const cfg = universalApiEngine.getProviderConfig();
       setProviderConfig(cfg);
-      setCustomBaseUrl(cfg.baseUrl);
+      setCustomBaseUrl(cfg.baseUrl || 'https://openrouter.ai/api/v1');
       setApiKeyInput(cfg.apiKey);
       setCustomModelId(storage.getCustomModelId());
       setCustomModelName(storage.getCustomModelName());
@@ -62,6 +77,7 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
       setAlwaysDirectChat(localStorage.getItem('girionix_always_direct_chat') === 'true');
       setSavedSuccess(false);
       setShowApiKey(false);
+      setDiagSnapshot(diagnostics.getSnapshot().current);
     }
   }, [isOpen]);
 
@@ -70,25 +86,17 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
   const handleApiKeyChange = (val) => {
     setApiKeyInput(val);
     const trimmed = (val || '').trim();
-    if (trimmed.startsWith('freellmapi-') || trimmed.startsWith('flm-')) {
-      if (!customBaseUrl || customBaseUrl.includes('openrouter.ai')) {
-        setCustomBaseUrl('http://localhost:31415/v1');
-      }
-      if (!customModelId || customModelId === 'deepseek/deepseek-chat') {
-        setCustomModelId('auto');
-      }
-      if (!customModelName) {
-        setCustomModelName('FreeLLMAPI Unified');
-      }
+    if (trimmed.startsWith('sk-or-') && (!customBaseUrl || !customBaseUrl.includes('openrouter.ai'))) {
+      setCustomBaseUrl('https://openrouter.ai/api/v1');
     }
   };
 
   const handleVerify = async () => {
     setVerificationStatus({ loading: true });
-    const isFreeLlm = apiKeyInput?.trim().startsWith('freellmapi-') || (customBaseUrl?.includes('31415') || customBaseUrl?.includes('3001'));
-    const baseUrl = customBaseUrl ? customBaseUrl.trim() : (isFreeLlm ? 'http://localhost:31415/v1' : 'https://openrouter.ai/api/v1');
+    const baseUrl = (customBaseUrl || 'https://openrouter.ai/api/v1').trim();
+    const isCustomEndpoint = Boolean(baseUrl && !baseUrl.includes('openrouter.ai'));
     const result = await openrouter.verifyKey(apiKeyInput, {
-      providerId: isFreeLlm ? 'freellmapi' : 'custom',
+      providerId: isCustomEndpoint ? 'custom' : 'openrouter',
       baseUrl
     });
     setVerificationStatus({ loading: false, ...result });
@@ -105,16 +113,13 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
       storage.setCustomModelName(trimmedModelName);
       storage.setApiKey(trimmedKey);
 
-      const isFreeLlm = trimmedKey.startsWith('freellmapi-') || trimmedKey.startsWith('flm-') || (trimmedBaseUrl.includes('31415') || trimmedBaseUrl.includes('3001'));
-      if (isFreeLlm) {
-        storage.setFreeLlmApiConfig(trimmedKey, trimmedBaseUrl || 'http://localhost:31415/v1');
-      }
-
-      const providerId = isFreeLlm ? 'freellmapi' : (trimmedBaseUrl ? 'custom' : 'freellmapi');
+      const isCustomEndpoint = Boolean(trimmedBaseUrl && !trimmedBaseUrl.includes('openrouter.ai'));
+      const detected = universalApiEngine.detectProviderFromKey(trimmedKey);
+      const providerId = detected?.providerId || (isCustomEndpoint ? 'custom' : 'openrouter');
 
       universalApiEngine.saveProviderConfig({
         providerId,
-        baseUrl: trimmedBaseUrl || 'http://localhost:31415/v1',
+        baseUrl: trimmedBaseUrl || 'https://openrouter.ai/api/v1',
         apiKey: trimmedKey,
         autoUpgradeEnabled: false
       });
@@ -289,28 +294,15 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setCustomModelName('FreeLLMAPI Unified');
-                    setCustomModelId('auto');
-                    setCustomBaseUrl('http://localhost:31415/v1');
-                    if (!apiKeyInput) setApiKeyInput(storage.getFreeLlmApiKey() || '');
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-mono flex items-center gap-1.5 cursor-pointer transition-all"
-                  title="Connect to FreeLLMAPI (https://freellmapi.co/) running on port 31415"
-                >
-                  <Sparkles className="w-3 h-3 text-emerald-400" />
-                  <span>⚡ FreeLLMAPI (freellmapi.co)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCustomModelName('OpenRouter DeepSeek');
-                    setCustomModelId('deepseek/deepseek-chat');
+                    setCustomModelName('OpenRouter Free Auto');
+                    setCustomModelId('openrouter/free');
                     setCustomBaseUrl('https://openrouter.ai/api/v1');
+                    setApiKeyInput('');
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 text-[11px] font-mono flex items-center gap-1 cursor-pointer transition-all"
+                  className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[11px] font-mono flex items-center gap-1 cursor-pointer transition-all"
                 >
                   <Globe className="w-3 h-3 text-cyan-400" />
-                  <span>OpenRouter</span>
+                  <span>OpenRouter (Server Pool)</span>
                 </button>
                 <button
                   type="button"
@@ -362,7 +354,7 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
                 <div className="flex justify-between items-center">
                   <label className="text-gray-300 font-bold flex items-center gap-1.5">
                     <Key className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>API Key / Bearer Token:</span>
+                    <span>API Key / Bearer Token (Optional Override):</span>
                   </label>
                   <button
                     type="button"
@@ -377,7 +369,7 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
                   type={showApiKey ? 'text' : 'password'}
                   value={apiKeyInput}
                   onChange={(e) => handleApiKeyChange(e.target.value)}
-                  placeholder="sk-or-v1-..., sk-..., or custom bearer token"
+                  placeholder="Optional override key (leave blank for built-in OpenRouter pool)"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-black/80 border border-white/15 text-white text-xs font-mono focus:border-cyan-400 focus:outline-none transition-colors"
                 />
               </div>
@@ -392,11 +384,11 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
                   type="text"
                   value={customBaseUrl}
                   onChange={(e) => setCustomBaseUrl(e.target.value)}
-                  placeholder="http://localhost:31415/v1 (FreeLLMAPI) or custom API URL"
+                  placeholder="https://openrouter.ai/api/v1 (or custom API URL)"
                   className="w-full px-3.5 py-2 rounded-xl bg-black/80 border border-white/15 text-purple-300 text-xs font-mono focus:border-purple-400 focus:outline-none transition-colors"
                 />
                 <p className="text-[10px] text-gray-500 font-sans">
-                  Defaults to OpenRouter (<code className="text-gray-400">https://openrouter.ai/api/v1</code>). Can also be configured for local endpoints (e.g. <code className="text-gray-400">http://localhost:11434/v1</code>).
+                  Defaults to OpenRouter (<code className="text-gray-400">https://openrouter.ai/api/v1</code>) using server-side 5-key fallback. Leave API key blank for built-in OpenRouter.
                 </p>
               </div>
 
@@ -405,7 +397,7 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
                 <button
                   type="button"
                   onClick={handleVerify}
-                  disabled={verificationStatus?.loading || !apiKeyInput?.trim()}
+                  disabled={verificationStatus?.loading}
                   className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-40 text-cyan-400 hover:text-cyan-300 border border-white/10 flex items-center gap-1.5 cursor-pointer text-xs font-mono transition-all"
                 >
                   {verificationStatus?.loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
@@ -557,6 +549,89 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
               onChange={(e) => setSettings({ ...settings, temperature: parseFloat(e.target.value) })}
               className="w-full accent-cyan-400 cursor-pointer"
             />
+          </div>
+
+          {/* 5. COLLAPSIBLE INTERNAL DIAGNOSTICS (OPERATOR ONLY) */}
+          <div className="rounded-2xl bg-white/[0.015] border border-white/5 overflow-hidden">
+            <button
+              type="button"
+              onClick={async () => {
+                const next = !showDiagnostics;
+                setShowDiagnostics(next);
+                if (next && (!diagSnapshot.configuredSlots || diagSnapshot.configuredSlots.length === 0)) {
+                  setPoolLoading(true);
+                  try { await diagnostics.fetchServerPoolStatus(false); } catch (_) {}
+                  setPoolLoading(false);
+                }
+              }}
+              className="w-full px-5 py-3 flex items-center justify-between text-xs font-mono text-gray-400 hover:text-gray-200 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5 text-cyan-400" />
+                <span>System Diagnostics (Internal)</span>
+              </span>
+              {showDiagnostics ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            {showDiagnostics && (
+              <div className="px-5 pb-4 pt-2 border-t border-white/5 space-y-3 text-[11px] font-mono">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Connection Status</div>
+                    <div className="text-cyan-300 font-bold">{diagSnapshot.connectionStatus || 'idle'}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Streaming Status</div>
+                    <div className="text-emerald-300 font-bold">{diagSnapshot.streamingStatus || 'idle'}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5 col-span-2">
+                    <div className="text-gray-500">Selected Model</div>
+                    <div className="text-white truncate">{diagSnapshot.selectedModel || 'none'}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Active Key Slot</div>
+                    <div className="text-purple-300 font-bold">
+                      {diagSnapshot.activeKeySlot ? `Slot ${diagSnapshot.activeKeySlot} / 5` : '—'}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Fallback Attempts</div>
+                    <div className="text-amber-300 font-bold">{diagSnapshot.fallbackAttempts ?? 0}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">HTTP Status</div>
+                    <div className="text-gray-200">{diagSnapshot.httpStatus ?? '—'}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Error Category</div>
+                    <div className="text-rose-300">{diagSnapshot.errorCategory || 'none'}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Response Latency</div>
+                    <div className="text-gray-200">{diagSnapshot.latencyMs !== null ? `${diagSnapshot.latencyMs} ms` : '—'}</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-black/50 border border-white/5">
+                    <div className="text-gray-500">Configured Slots</div>
+                    <div className="text-cyan-200">
+                      {diagSnapshot.configuredSlots?.length ? diagSnapshot.configuredSlots.join(', ') : '—'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={poolLoading}
+                  onClick={async () => {
+                    setPoolLoading(true);
+                    try { await diagnostics.fetchServerPoolStatus(true); } catch (_) {}
+                    setPoolLoading(false);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-300 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3 h-3 ${poolLoading ? 'animate-spin' : ''}`} />
+                  <span>{poolLoading ? 'Checking Pool...' : 'Verify Server Key Pool'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
         </div>

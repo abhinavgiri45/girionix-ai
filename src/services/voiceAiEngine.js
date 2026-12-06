@@ -706,32 +706,8 @@ ${lengthRule}
     const masterKey = storage.getApiKey();
     const activeKey = apiKey || masterKey;
 
-    // Build ordered candidate model list for automatic seamless cascading
-    const candidateModels = [];
+    // Resolve active voice model (never silently alters user's explicit model)
     const targetModel = universalApiEngine.resolveTargetModel('girionix-lite');
-    if (targetModel) {
-      if (activeKey && targetModel.endsWith(':free')) {
-        candidateModels.push(targetModel.replace(/:free$/, ''));
-      }
-      candidateModels.push(targetModel);
-    }
-
-    // If using OpenRouter or default gateway, add verified fast low-latency models
-    if (config.providerId === 'openrouter' || !config.providerId) {
-      const voiceCascade = [
-        'openrouter/free',
-        'google/gemma-4-26b-a4b-it:free',
-        'qwen/qwen3.8-27b:free',
-        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-        'nvidia/nemotron-3.5-lightning:free',
-        'deepseek/deepseek-chat',
-        'google/gemini-2.5-flash',
-        'meta-llama/llama-3.3-70b-instruct'
-      ];
-      voiceCascade.forEach(m => {
-        if (!candidateModels.includes(m)) candidateModels.push(m);
-      });
-    }
 
     // Priority 1: Direct AI Studio (Gemini Flash) Voice Generation (<250ms latency) - Only when using Google Gemini
     const isGeminiKey = Boolean(activeKey?.startsWith('AIzaSy')) || (config.providerId === 'google' && !activeKey?.startsWith('sk-or-'));
@@ -768,62 +744,38 @@ ${lengthRule}
       }
     }
 
-    // Priority 2: Multi-Tier Live Neural Cascading (OpenRouter / Custom API)
-    if (activeKey || config.providerId === 'custom' || config.providerId === 'openrouter') {
-      let isZeroCreditAccount = false;
+    // Priority 2: Server-Managed OpenRouter 5-Key Backend (default) or Custom Endpoint
+    if (!isGeminiKey || config.providerId === 'openrouter') {
+      const targetVoiceModel = targetModel || 'baidu/ernie-5.5-flash-preview:free';
+      const isCustomNonOpenRouter =
+        (config.providerId === 'custom' && config.baseUrl && !config.baseUrl.includes('openrouter.ai')) ||
+        ['groq', 'deepseek', 'openai', 'anthropic'].includes(config.providerId);
 
-      for (const candidateModel of candidateModels) {
-        if (signal?.aborted) break;
+      try {
+        const createTimeout = (ms) => {
+          try {
+            if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+              return AbortSignal.timeout(ms);
+            }
+          } catch (_) {}
+          const ctrl = new AbortController();
+          setTimeout(() => ctrl.abort(), ms);
+          return ctrl.signal;
+        };
 
-        // If OpenRouter indicated zero credits (402), skip paid models and only try verified free models
-        if (isZeroCreditAccount && !candidateModel.endsWith(':free') && candidateModel !== 'openrouter/free') {
-          continue;
-        }
-
-        try {
-          const cleanBaseUrl = (config.baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
-          const endpoint = `${cleanBaseUrl}/chat/completions`;
-          const requestBody = {
-            model: candidateModel,
-            messages,
-            temperature: 0.7,
-            max_tokens: isLongFormRequested ? 1000 : 350,
-            stream: false
-          };
-
-          const createTimeout = (ms) => {
-            try {
-              if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-                return AbortSignal.timeout(ms);
-              }
-            } catch (_) {}
-            const ctrl = new AbortController();
-            setTimeout(() => ctrl.abort(), ms);
-            return ctrl.signal;
-          };
-
-          const requestHeaders = {
-            'Content-Type': 'application/json',
-            'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://girionix-ai.pages.dev',
-            'X-Title': 'Girionix Real-time Voice AI'
-          };
-          if (activeKey && activeKey.trim()) {
-            requestHeaders['Authorization'] = `Bearer ${activeKey.trim()}`;
-          }
-
-          const response = await fetch(endpoint, {
+        if (!isCustomNonOpenRouter) {
+          const response = await fetch('/api/openrouter/chat', {
             method: 'POST',
-            headers: requestHeaders,
-            body: JSON.stringify(requestBody),
-            signal: signal || createTimeout(isLongFormRequested ? 9000 : 6500)
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: targetVoiceModel,
+              messages,
+              temperature: 0.7,
+              max_tokens: isLongFormRequested ? 1000 : 350,
+              stream: false
+            }),
+            signal: signal || createTimeout(isLongFormRequested ? 12000 : 8000)
           });
-
-          if (response.status === 402) {
-            isZeroCreditAccount = true;
-            console.warn(`Voice AI OpenRouter model ${candidateModel} returned 402 (Zero Credits). Auto-switching to OpenRouter Free tier...`);
-            continue;
-          }
-
           if (response.ok) {
             const data = await response.json();
             const msg = data.choices?.[0]?.message;
@@ -833,9 +785,38 @@ ${lengthRule}
               return cleaned;
             }
           }
-        } catch (e) {
-          // Cascade silently to next candidate model
+        } else {
+          const cleanBaseUrl = (config.baseUrl || 'http://localhost:11434/v1').replace(/\/+$/, '');
+          const endpoint = `${cleanBaseUrl}/chat/completions`;
+          const requestHeaders = { 'Content-Type': 'application/json' };
+          if (activeKey && activeKey.trim()) {
+            requestHeaders['Authorization'] = `Bearer ${activeKey.trim()}`;
+          }
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: requestHeaders,
+            body: JSON.stringify({
+              model: targetVoiceModel,
+              messages,
+              temperature: 0.7,
+              max_tokens: isLongFormRequested ? 1000 : 350,
+              stream: false
+            }),
+            signal: signal || createTimeout(isLongFormRequested ? 9000 : 6500)
+          });
+          if (response.ok) {
+            const data = await response.json();
+            const msg = data.choices?.[0]?.message;
+            const rawContent = msg?.content || msg?.reasoning || '';
+            const cleaned = this.cleanSpokenText(rawContent);
+            if (cleaned && cleaned.length > 2) {
+              return cleaned;
+            }
+          }
         }
+      } catch (e) {
+        if (signal?.aborted) throw e;
+        console.warn('Voice AI OpenRouter notice:', e?.message);
       }
     }
 

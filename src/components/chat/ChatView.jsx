@@ -482,6 +482,21 @@ export default function ChatView({
     }
   };
 
+  const handleRetryMessage = (assistantId) => {
+    if (isStreaming) return;
+    const msgIndex = messages.findIndex(m => m.id === assistantId);
+    if (msgIndex === -1) return;
+    let userIdx = msgIndex - 1;
+    while (userIdx >= 0 && messages[userIdx]?.role !== 'user') {
+      userIdx--;
+    }
+    if (userIdx < 0) return;
+    const retryPrompt = messages[userIdx].content;
+    const truncated = messages.slice(0, userIdx);
+    updateCurrentSessionMessages(truncated);
+    handleSend(retryPrompt);
+  };
+
   // Omnipotent Semantic Intent Matchers
   const isVideoRequest = (prompt) => {
     const p = prompt.toLowerCase();
@@ -765,15 +780,30 @@ Whenever asked about your identity, what model you are, which version you are ru
       });
     } catch (err) {
       if (err.name !== 'AbortError') {
-        setSessions(prev => prev.map(s => s.id === activeSessionId ? {
-          ...s,
-          messages: s.messages.map(m => m.id === assistantId ? {
-            ...m,
-            content: `⚠️ **Notice**: ${err.message}\n\nPlease check your configuration in **Tools (🔧)**.`,
-            isStreaming: false,
-            isThinking: false
-          } : m)
-        } : s));
+        if (err.interruptedAfterTokens) {
+          // CRITICAL RULE: Never overwrite or duplicate partial tokens after streaming starts.
+          setSessions(prev => prev.map(s => s.id === activeSessionId ? {
+            ...s,
+            messages: s.messages.map(m => m.id === assistantId ? {
+              ...m,
+              isStreaming: false,
+              isThinking: false,
+              isInterrupted: true,
+              interruptionReason: err.message || 'Response stream interrupted mid-generation.'
+            } : m)
+          } : s));
+        } else {
+          setSessions(prev => prev.map(s => s.id === activeSessionId ? {
+            ...s,
+            messages: s.messages.map(m => m.id === assistantId ? {
+              ...m,
+              content: `⚠️ **OpenRouter Notice**: ${err.message}\n\nPlease verify your model selection or check Settings (⚙️).`,
+              isStreaming: false,
+              isThinking: false,
+              isError: true
+            } : m)
+          } : s));
+        }
       }
     } finally {
       setIsStreaming(false);
@@ -888,6 +918,7 @@ Whenever asked about your identity, what model you are, which version you are ru
                 onOpenStudioTab={onOpenStudioTab}
                 onPinMessage={handlePinMessage}
                 onEditMessage={handleEditMessage}
+                onRetryMessage={handleRetryMessage}
                 onOpenDiff={(code) => {
                   setDiffCode(code);
                   setIsDiffOpen(true);

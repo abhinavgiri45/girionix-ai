@@ -31,55 +31,54 @@ const LEGACY_STORAGE_KEYS = {
   UPGRADE_HISTORY: 'girionix_model_upgrade_history'
 };
 
-// Default latest baseline models
+// Default latest baseline models (verified active OpenRouter free-tier models)
 export const DEFAULT_MODEL_FAMILIES = {
   frontier: {
-    name: 'Frontier Flagship Intelligence (DeepSeek R1 / 671B)',
-    currentId: 'deepseek/deepseek-r1',
-    fallbackId: 'deepseek/deepseek-chat',
-    patterns: [/deepseek-r1/i, /deepseek-r2/i, /minimax-m3/i, /o3/i, /gpt-4\.5/i],
+    name: 'Frontier Flagship Intelligence (Nemotron 3 Ultra 550B)',
+    currentId: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    fallbackId: 'openrouter/free',
+    patterns: [/nemotron-3-ultra/i, /nemotron-3\.5/i, /openrouter\/free/i],
     category: 'reasoning'
   },
   coding: {
-    name: 'Superhuman Coding Engine (Qwen 2.5 Coder 32B / DeepSeek)',
-    currentId: 'qwen/qwen-2.5-coder-32b-instruct',
-    fallbackId: 'deepseek/deepseek-chat',
-    patterns: [/qwen-2\.5-coder/i, /deepseek-coder/i, /codestral/i],
+    name: 'Superhuman Coding Engine (Flint v1.1 / Nemotron 3 Ultra)',
+    currentId: 'recursive/flint-v1.1:free',
+    fallbackId: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    patterns: [/flint/i, /coder/i, /nemotron/i],
     category: 'coding'
   },
   math: {
-    name: 'Olympiad Math & Formal Logic (DeepSeek R1 / Formal Reasoner)',
-    currentId: 'deepseek/deepseek-r1',
-    fallbackId: 'meta-llama/llama-3.3-70b-instruct',
-    patterns: [/deepseek-r1/i, /o3/i, /o1/i, /qwq-32b/i, /nemotron/i],
+    name: 'Olympiad Math & Formal Logic (Nemotron 3 Nano Omni Reasoning)',
+    currentId: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    fallbackId: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    patterns: [/reasoning/i, /nemotron/i],
     category: 'reasoning'
   },
   multimodal: {
-    name: 'Omnimodal Vision & Analysis (Gemini 2.5 Flash / MiniMax M3)',
-    currentId: 'google/gemini-2.5-flash',
-    fallbackId: 'google/gemini-2.0-flash-001',
-    patterns: [/minimax-m3/i, /gpt-4o/i, /gemini-2\.0/i],
+    name: 'Omnimodal Vision & Analysis (Nemotron 3.5 Super VL)',
+    currentId: 'nvidia/nemotron-3.5-super-vl:free',
+    fallbackId: 'openrouter/free',
+    patterns: [/super-vl/i, /gemma-4/i],
     category: 'multimodal'
   },
   fast: {
-    name: 'High-Speed Low Latency (Gemini 2.5 Flash / Llama 3.3 70B)',
-    currentId: 'google/gemini-2.5-flash',
-    fallbackId: 'meta-llama/llama-3.3-70b-instruct',
-    patterns: [/llama-3\.3-70b/i, /gemini-2\.0-flash/i, /minimax-m3/i, /gpt-4o-mini/i],
+    name: 'High-Speed Low Latency (ERNIE 5.5 Flash / Nemotron 3.5 Lightning)',
+    currentId: 'baidu/ernie-5.5-flash-preview:free',
+    fallbackId: 'nvidia/nemotron-3.5-lightning:free',
+    patterns: [/flash/i, /lightning/i],
     category: 'fast'
   },
   script: {
-    name: 'Screenplay & Narrative Cinema (DeepSeek R1 / DeepSeek Chat)',
-    currentId: 'deepseek/deepseek-r1',
-    fallbackId: 'deepseek/deepseek-chat',
-    patterns: [/deepseek-r1/i, /minimax-m3/i],
+    name: 'Screenplay & Narrative Cinema (Nemotron 3 Ultra 550B)',
+    currentId: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    fallbackId: 'openrouter/free',
+    patterns: [/nemotron-3-ultra/i, /particle/i],
     category: 'script'
   }
 };
 
 export const SUPPORTED_PROVIDERS = [
-  { id: 'freellmapi', name: 'FreeLLMAPI (freellmapi.co — 34 Free Providers Unified)', defaultBaseUrl: 'http://localhost:31415/v1', defaultPlaceholder: 'freellmapi-... (or local key)' },
-  { id: 'openrouter', name: 'OpenRouter (Universal All-in-One)', defaultBaseUrl: 'https://openrouter.ai/api/v1', defaultPlaceholder: 'sk-or-v1-...' },
+  { id: 'openrouter', name: 'OpenRouter (Server-Managed 5-Key Pool)', defaultBaseUrl: 'https://openrouter.ai/api/v1', defaultPlaceholder: 'Managed server-side (or paste personal sk-or-v1-...)' },
   { id: 'custom', name: 'Custom OpenAI-Compatible Endpoint (Ollama / Local / LM Studio)', defaultBaseUrl: 'http://localhost:11434/v1', defaultPlaceholder: 'API Key (or leave blank for local)' },
   { id: 'groq', name: 'Groq Cloud (Ultra-Fast 500+ tok/s)', defaultBaseUrl: 'https://api.groq.com/openai/v1', defaultPlaceholder: 'gsk_...' },
   { id: 'deepseek', name: 'DeepSeek Direct API', defaultBaseUrl: 'https://api.deepseek.com/v1', defaultPlaceholder: 'sk-...' },
@@ -95,13 +94,6 @@ export const universalApiEngine = {
   detectProviderFromKey(key) {
     if (!key || typeof key !== 'string') return null;
     const k = key.trim();
-    if (k.startsWith('freellmapi-') || k.startsWith('flm-')) {
-      const defaultBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FREELLMAPI_BASE_URL) || 
-                          (typeof process !== 'undefined' && process.env?.VITE_FREELLMAPI_BASE_URL) || 
-                          storage.getFreeLlmApiBaseUrl() || 
-                          'http://localhost:31415/v1';
-      return { providerId: 'freellmapi', baseUrl: defaultBase, name: 'FreeLLMAPI (freellmapi.co)' };
-    }
     if (k.startsWith('AIzaSy')) {
       return { providerId: 'google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', name: 'Google AI Studio (Gemini)' };
     }
@@ -136,6 +128,21 @@ export const universalApiEngine = {
       let customApiKey = storage.getApiKey();
       const autoUpgrade = localStorage.getItem(STORAGE_KEYS.AUTO_UPGRADE_ENABLED) !== 'false';
 
+      // Auto-migrate stale FreeLLMAPI settings in browser storage
+      if (
+        providerId === 'freellmapi' ||
+        customBaseUrl.includes('31415') ||
+        customBaseUrl.includes('3001') ||
+        customBaseUrl.includes('freellmapi')
+      ) {
+        providerId = 'openrouter';
+        customBaseUrl = 'https://openrouter.ai/api/v1';
+        try {
+          localStorage.setItem(STORAGE_KEYS.UNIVERSAL_PROVIDER, 'openrouter');
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_BASE_URL, customBaseUrl);
+        } catch (_) {}
+      }
+
       // Auto-detect provider if key has recognizable signature
       const detected = this.detectProviderFromKey(customApiKey);
       if (detected) {
@@ -145,7 +152,7 @@ export const universalApiEngine = {
         }
       }
 
-      if (!providerId) providerId = 'freellmapi';
+      if (!providerId) providerId = 'openrouter';
       const provider = SUPPORTED_PROVIDERS.find(p => p.id === providerId) || SUPPORTED_PROVIDERS[0];
 
       return {
@@ -157,9 +164,9 @@ export const universalApiEngine = {
       };
     } catch (_) {
       return {
-        providerId: 'freellmapi',
-        providerName: 'FreeLLMAPI (freellmapi.co — 34 Free Providers Unified)',
-        baseUrl: 'http://localhost:31415/v1',
+        providerId: 'openrouter',
+        providerName: 'OpenRouter (Server-Managed 5-Key Pool)',
+        baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: storage.getApiKey(),
         autoUpgradeEnabled: true
       };
@@ -278,6 +285,16 @@ export const universalApiEngine = {
             'gemini-1.5-flash'
           ];
         }
+      } else if (config.providerId === 'openrouter' || !config.providerId) {
+        const response = await fetch('/api/openrouter/models', {
+          method: 'GET',
+          signal: createTimeout(6000)
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const rawList = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+          modelIds = rawList.map(m => (typeof m === 'string' ? m : m.id)).filter(Boolean);
+        }
       } else {
         const headers = {
           'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://girionix-ai.pages.dev',
@@ -286,10 +303,7 @@ export const universalApiEngine = {
         if (activeKey) {
           headers['Authorization'] = `Bearer ${activeKey}`;
         }
-        let modelsEndpoint = `${config.baseUrl}/models`;
-        if (config.providerId === 'openrouter') {
-          modelsEndpoint = 'https://openrouter.ai/api/v1/models';
-        }
+        const modelsEndpoint = `${config.baseUrl}/models`;
 
         const response = await fetch(modelsEndpoint, {
           method: 'GET',
@@ -306,12 +320,13 @@ export const universalApiEngine = {
 
       if (modelIds.length === 0) {
         modelIds = [
-          'gemini-2.5-pro',
-          'gemini-2.5-flash',
-          'gemini-2.0-flash-thinking-exp',
-          'openai/gpt-4o',
-          'deepseek/deepseek-r1',
-          'meta-llama/llama-3.3-70b-instruct'
+          'nvidia/nemotron-3-ultra-550b-a55b:free',
+          'baidu/ernie-5.5-flash-preview:free',
+          'recursive/flint-v1.1:free',
+          'nvidia/nemotron-3.5-super-vl:free',
+          'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+          'nvidia/nemotron-3.5-lightning:free',
+          'openrouter/free'
         ];
       }
 
@@ -361,15 +376,6 @@ export const universalApiEngine = {
 
     const config = this.getProviderConfig();
 
-    // 0. FreeLLMAPI Direct (freellmapi.co — 34 free providers router)
-    if (config.providerId === 'freellmapi' || !config.providerId) {
-      if (requestedModelId.includes('coder') || requestedModelId.includes('qwen') || requestedModelId.includes('code')) return 'auto:coding';
-      if (requestedModelId.includes('reason') || requestedModelId.includes('r1') || requestedModelId.includes('o3') || requestedModelId.includes('logic')) return 'auto:reasoning';
-      if (requestedModelId.includes('flash') || requestedModelId.includes('lite') || requestedModelId.includes('fast') || requestedModelId.includes('turbo')) return 'auto:fast';
-      if (requestedModelId === 'girionix-pro' || requestedModelId === 'girionix-universal-auto' || requestedModelId.includes('ultra') || requestedModelId.includes('titan') || requestedModelId.includes('omni')) return 'auto:smart';
-      return 'auto';
-    }
-
     // 1. Gemini Direct
     if (config.providerId === 'google') {
       if (requestedModelId.includes('thinking') || requestedModelId.includes('r1') || requestedModelId.includes('o3-mini')) {
@@ -409,26 +415,19 @@ export const universalApiEngine = {
       return 'claude-3-7-sonnet-20250219';
     }
 
-    // 6. Custom OpenAI-Compatible (Ollama, LM Studio)
-    if (config.providerId === 'custom') {
+    // 6. Custom OpenAI-Compatible (Ollama, LM Studio) — only strip vendor prefix when targeting non-OpenRouter endpoint
+    if (config.providerId === 'custom' && config.baseUrl && !config.baseUrl.includes('openrouter.ai')) {
       return requestedModelId.includes('/') ? requestedModelId.split('/').pop() : requestedModelId;
     }
 
     // 7. OpenRouter (Universal Provider)
+    // Only resolve Girionix internal selector aliases; preserve all explicit OpenRouter vendor/model IDs verbatim.
     if (requestedModelId === 'girionix-pro' || requestedModelId === 'girionix-universal-auto') {
-      return 'google/gemini-2.5-pro';
+      return 'nvidia/nemotron-3-ultra-550b-a55b:free';
     }
     if (requestedModelId === 'girionix-lite') {
-      return 'google/gemini-2.5-flash';
+      return 'baidu/ernie-5.5-flash-preview:free';
     }
-    if (requestedModelId === 'gemini-2.5-pro') return 'google/gemini-2.5-pro';
-    if (requestedModelId === 'gemini-2.5-flash') return 'google/gemini-2.5-flash';
-    if (requestedModelId === 'gemini-2.0-flash-thinking-exp') return 'google/gemini-2.0-flash-thinking-exp';
-    if (requestedModelId === 'gemini-2.5-flash-thinking') return 'google/gemini-2.0-flash-thinking-exp:free';
-    if (requestedModelId === 'gemini-2.0-flash') return 'google/gemini-2.0-flash-001';
-    if (requestedModelId === 'gemini-1.5-pro') return 'google/gemini-pro-1.5';
-    if (requestedModelId === 'gemini-1.5-flash') return 'google/gemini-flash-1.5';
-    if (requestedModelId.startsWith('gemini-')) return `google/${requestedModelId}`;
 
     return requestedModelId;
   }

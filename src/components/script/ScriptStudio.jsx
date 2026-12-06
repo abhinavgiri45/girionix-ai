@@ -208,7 +208,7 @@ Output ONLY the screenplay scene text without markdown backticks or conversation
             { role: 'system', content: systemPrompt },
             { role: 'user', content: `Instruction: "${instruction}"\n\nCurrent Script Context:\n${scriptContent.slice(-1200)}` }
           ],
-          model: activeModel?.id || 'deepseek/deepseek-r1',
+          model: activeModel?.id || 'nvidia/nemotron-3-ultra-550b-a55b:free',
           onChunk: (chunk, acc) => { generatedScript = acc; }
         });
       }

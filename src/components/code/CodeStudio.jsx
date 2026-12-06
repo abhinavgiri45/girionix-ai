@@ -618,7 +618,7 @@ ${activeFile.content}
 
       let modelId = selectedGirionixModel;
       if (modelId === 'girionix-pro') {
-        modelId = 'qwen/qwen-2.5-coder-32b-instruct';
+        modelId = 'recursive/flint-v1.1:free';
       }
 
       try {
