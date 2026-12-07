@@ -341,7 +341,7 @@ export default function SettingsModal({ isOpen, onClose, onApiKeyUpdated }) {
                   type="text"
                   value={customModelId}
                   onChange={(e) => setCustomModelId(e.target.value)}
-                  placeholder="e.g. anthropic/claude-3.5-sonnet, deepseek/deepseek-chat, mistralai/mistral-large"
+                  placeholder="e.g. nvidia/nemotron-3-ultra-550b-a55b:free, openrouter/free, anthropic/claude-3.5-sonnet"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-black/80 border border-white/15 text-cyan-300 text-xs font-mono focus:border-cyan-400 focus:outline-none transition-colors"
                 />
                 <p className="text-[10px] text-gray-500 font-sans">

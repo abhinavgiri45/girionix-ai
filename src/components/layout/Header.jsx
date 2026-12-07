@@ -76,13 +76,29 @@ export default function Header({
         </div>
       )}
 
-      {/* Right: + New chat, ⚙ Tools, User Profile (Matching Screenshot) */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        {/* + New Chat Pill Button (Matching Reference Image) */}
+      {/* Right: Intro, + New chat, Tools, Settings, User Profile */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Explore /intro Link Pill */}
+        {onOpenAbout && !isOfficeMode && (
+          <a
+            href="/intro"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenAbout();
+            }}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 hover:text-white border border-cyan-500/25 text-xs font-medium transition-all cursor-pointer shadow-sm active:scale-95"
+            title="Explore Girionix AI Introduction & Architecture (/intro)"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden md:inline">Intro</span>
+          </a>
+        )}
+
+        {/* + New Chat Pill Button */}
         {onNewChat && (
           <button
             onClick={onNewChat}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/10 text-xs font-medium transition-all cursor-pointer shadow-sm active:scale-95"
+            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-gray-200 hover:text-white border border-white/10 text-xs font-medium transition-all cursor-pointer shadow-sm active:scale-95"
             title="Start New Chat Session"
           >
             <Plus className="w-3.5 h-3.5 text-cyan-400" />
@@ -90,11 +106,11 @@ export default function Header({
           </button>
         )}
 
-        {/* ⚙ Tools Pill Button (Matching Reference Image) */}
+        {/* Tools Pill Button */}
         {onOpenTools && showTools && (
           <button
             onClick={onOpenTools}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/10 text-xs font-medium transition-all cursor-pointer shadow-sm active:scale-95"
+            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-gray-200 hover:text-white border border-white/10 text-xs font-medium transition-all cursor-pointer shadow-sm active:scale-95"
             title="Open Tools & Modules"
           >
             <Wrench className="w-3.5 h-3.5 text-gray-300" />
@@ -102,10 +118,21 @@ export default function Header({
           </button>
         )}
 
-        {/* User Profile / Home Button */}
+        {/* Direct Settings Button */}
+        {onOpenSettings && (
+          <button
+            onClick={onOpenSettings}
+            className="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-gray-300 hover:text-cyan-300 border border-white/10 transition-all cursor-pointer active:scale-95"
+            title="Settings, Model Hub & System Diagnostics"
+          >
+            <Settings className="w-3.5 h-3.5" />
+          </button>
+        )}
+
+        {/* User Profile Button */}
         <button
           onClick={onChangeName}
-          className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-full bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-white border border-white/10 text-xs font-medium transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-gray-300 hover:text-white border border-white/10 text-xs font-medium transition-colors cursor-pointer"
           title="Personalization & Profile"
         >
           <User className="w-3.5 h-3.5 text-cyan-400" />

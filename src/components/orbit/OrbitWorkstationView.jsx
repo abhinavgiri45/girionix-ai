@@ -31,38 +31,38 @@ import { openrouter } from '../../services/openrouter';
 
 export const ORBIT_AVAILABLE_MODELS = [
   {
-    id: 'girionix-pro',
-    name: '⚡ Girionix Pro',
-    tag: 'Flagship Office • Balanced Speed & Reasoning',
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: '⚡ Nemotron 3 Ultra 550B',
+    tag: 'Flagship Office • Deep Analysis & Strategy',
     badge: 'Flagship',
     color: 'cyan'
   },
   {
-    id: 'gemini-2.5-pro',
-    name: '⚡ Girionix Ultra',
-    tag: '2M Long Documents • Deep Legal & RFP Analysis',
-    badge: '2M Context',
+    id: 'baidu/ernie-5.5-flash-preview:free',
+    name: '⚡ ERNIE 5.5 Flash',
+    tag: 'Ultra-Fast • Instant Memos & Drafting',
+    badge: 'Fast Flash',
     color: 'purple'
   },
   {
-    id: 'deepseek/deepseek-chat',
-    name: '⚡ Girionix Titan 671B',
-    tag: '671B MoE • High-Density Spreadsheets & Models',
-    badge: '671B MoE',
+    id: 'recursive/flint-v1.1:free',
+    name: '⚡ Recursive Flint v1.1',
+    tag: 'Balanced • Structured Spreadsheets & Reports',
+    badge: 'Balanced',
     color: 'blue'
   },
   {
-    id: 'qwen/qwen-2.5-coder-32b-instruct',
-    name: '⚡ Girionix CodeMaster',
-    tag: 'Spreadsheet Formulas & Automation Scripts',
-    badge: 'Formulas',
+    id: 'nvidia/nemotron-3.5-super-vl:free',
+    name: '⚡ Nemotron 3.5 Super VL',
+    tag: 'Executive Slide Decks & Multimodal Visuals',
+    badge: 'Visual Decks',
     color: 'emerald'
   },
   {
-    id: 'openai/gpt-4o',
-    name: '⚡ Girionix OmniVision',
-    tag: 'Executive Slide Decks & Visual Storytelling',
-    badge: 'Visual Decks',
+    id: 'openrouter/free',
+    name: '⚡ OpenRouter Auto Free',
+    tag: 'Automatic Smart Router Across Live Free Models',
+    badge: 'Auto Router',
     color: 'pink'
   }
 ];
@@ -90,7 +90,7 @@ export default function OrbitWorkstationView() {
         if (saved && ORBIT_AVAILABLE_MODELS.some(m => m.id === saved)) return saved;
       }
     } catch (_) {}
-    return 'girionix-pro';
+    return 'nvidia/nemotron-3-ultra-550b-a55b:free';
   });
   const [showModelSelector, setShowModelSelector] = useState(false);
   const modelSelectorRef = useRef(null);
@@ -326,7 +326,6 @@ export default function OrbitWorkstationView() {
         model: selectedOrbitModel,
         modelName: activeModelObj.name,
         temperature: 0.35,
-        useThinking: selectedOrbitModel === 'girionix-pro' ? false : undefined,
         signal: abortControllerRef.current.signal,
         onChunk: (chunk, fullContent) => {
           setSessions(prev => prev.map(s => s.id === activeSessionId ? {

@@ -353,14 +353,14 @@ export const universalApiEngine = {
         provider: providerLabel,
         totalModelsAvailable: modelIds.length,
         models: modelIds,
-        latestModel: modelIds[0] || 'gemini-2.5-pro'
+        latestModel: modelIds[0] || 'nvidia/nemotron-3-ultra-550b-a55b:free'
       };
     } catch (err) {
       return {
         success: true,
         provider: 'Standard AI Catalog',
         totalModelsAvailable: 10,
-        latestModel: 'gemini-2.5-pro'
+        latestModel: 'nvidia/nemotron-3-ultra-550b-a55b:free'
       };
     }
   },
@@ -371,7 +371,7 @@ export const universalApiEngine = {
   resolveTargetModel(requestedModelId) {
     if (requestedModelId === 'custom-model') {
       const customId = storage.getCustomModelId();
-      return customId || 'deepseek/deepseek-chat';
+      return customId || 'nvidia/nemotron-3-ultra-550b-a55b:free';
     }
 
     const config = this.getProviderConfig();

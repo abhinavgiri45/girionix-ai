@@ -47,25 +47,25 @@ import { openrouter } from '../../services/openrouter';
 
 export const GIRIONIX_CODING_MODELS = [
   {
-    id: 'girionix-pro',
-    name: '⚡ Studio Architect Pro (Flagship)',
-    shortName: 'Studio Architect Pro',
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: '⚡ Studio Architect Ultra 550B',
+    shortName: 'Nemotron Ultra 550B',
     tag: 'Fullstack & Live AST',
     badge: 'FLAGSHIP ARCHITECT',
-    description: 'Superhuman React 18, Tailwind, algorithmic precision, and live AST compilation.'
+    description: 'High-precision React 18, Tailwind, algorithmic engineering, and multi-file refactoring.'
   },
   {
-    id: 'qwen/qwen-2.5-coder-32b-instruct',
-    name: '⚡ Girionix CodeMaster',
-    shortName: 'Girionix CodeMaster',
+    id: 'recursive/flint-v1.1:free',
+    name: '⚡ Girionix Flint CodeMaster',
+    shortName: 'Flint v1.1',
     tag: 'SOTA Code Synthesis',
     badge: 'CODE MASTER',
-    description: 'Specialized Girionix autonomous coder with state-of-the-art benchmark performance on code modification.'
+    description: 'Clean autonomous coder tuned for structured components and reliable compilation.'
   },
   {
-    id: 'gemini-2.5-flash',
+    id: 'baidu/ernie-5.5-flash-preview:free',
     name: '⚡ Studio Flash Coder',
-    shortName: 'Studio Flash Coder',
+    shortName: 'ERNIE 5.5 Flash',
     tag: 'Sub-Second Speed',
     badge: 'ULTRA-FAST',
     description: 'Sub-second real-time streaming code generation and live auto-fix.'

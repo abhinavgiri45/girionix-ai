@@ -99,6 +99,7 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
   const [hardwareAuditReport, setHardwareAuditReport] = useState(null);
   const [isAuditingHardware, setIsAuditingHardware] = useState(false);
   const [downloadActionMessage, setDownloadActionMessage] = useState(null);
+  const [cloudStatus, setCloudStatus] = useState(null);
 
   useEffect(() => {
     if (initialTab && isOpen) {
@@ -231,8 +232,21 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
     }
   };
 
+  // Fetch safe public OpenRouter cloud readiness (no secrets) when /intro is open
+  useEffect(() => {
+    if (!isOpen) return;
+    let mounted = true;
+    fetch('/api/openrouter/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (mounted && data) setCloudStatus(data);
+      })
+      .catch(() => {});
+    return () => { mounted = false; };
+  }, [isOpen]);
+
   const handleLaunch = (studioTab = null) => {
-    const target = (typeof studioTab === 'string' ? studioTab : null) || interactiveStudio || 'code';
+    const target = typeof studioTab === 'string' ? studioTab : 'chat';
     if (onLaunchApp) onLaunchApp(target);
     else if (onClose) onClose();
   };
@@ -449,8 +463,8 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
           </button>
 
           <button
-            onClick={onClose}
-            className="px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-purple-500 to-rose-500 text-black font-extrabold text-xs shadow-glow-cyan hover:opacity-90 transition-all flex items-center gap-1 sm:gap-1.5"
+            onClick={() => handleLaunch('chat')}
+            className="px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-purple-500 to-rose-500 text-black font-extrabold text-xs shadow-glow-cyan hover:opacity-90 transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer"
           >
             <span>Launch Free</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -534,7 +548,7 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
             {/* Action CTAs */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
               <button
-                onClick={handleLaunch}
+                onClick={() => handleLaunch('chat')}
                 className="w-full sm:w-auto px-9 py-4 rounded-full bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 text-black font-black text-sm shadow-glow-cyan hover:shadow-cyan-400/50 transition-all flex items-center justify-center gap-2.5 hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-black" />
@@ -551,12 +565,19 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
               </button>
             </div>
 
-            {/* Dedicated Workspace Page Link (https://girionix-ai.pages.dev/chat) */}
+            {/* Live Cloud Health Pill + Dedicated Workspace Link (/chat) */}
             <div className="flex items-center justify-center gap-2 pt-2 flex-wrap text-xs font-mono">
-              <span className="text-gray-400 font-sans text-xs">Direct Workspace Page:</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  {cloudStatus?.configuredCount
+                    ? `OpenRouter Live • ${cloudStatus.configuredCount}-Key Failover Ready`
+                    : 'OpenRouter Cloud • Direct Edge Streaming'}
+                </span>
+              </div>
               <a
                 href="/chat"
-                onClick={(e) => { e.preventDefault(); handleLaunch(); }}
+                onClick={(e) => { e.preventDefault(); handleLaunch('chat'); }}
                 className="px-3.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1.5 transition-all hover:scale-105 shadow-sm group cursor-pointer"
                 title="Open Dedicated Chat Workspace directly"
               >
@@ -655,6 +676,108 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
           </section>
 
           {/* ========================================================================= */}
+          {/* CLOUD INFRASTRUCTURE: OPENROUTER 5-KEY FAILOVER & ZERO-GATEWAY ENGINE     */}
+          {/* ========================================================================= */}
+          <section className="max-w-5xl mx-auto px-6">
+            <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#070B16]/95 via-[#0B1020]/95 to-[#090D18]/95 border border-cyan-500/30 shadow-2xl space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-mono font-bold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>DIRECT OPENROUTER CLOUD INFRASTRUCTURE</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                    Zero Local Gateway. 5-Key Automatic Resilience.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-300 max-w-2xl font-sans">
+                    Runs directly over Cloudflare Pages Functions &amp; official OpenRouter streaming — no localhost daemons, zero browser-exposed secrets, and instant request-scoped failover.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => handleLaunch('chat')}
+                  className="shrink-0 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-extrabold text-xs shadow-glow-cyan hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Open Live Chat</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+                <div className="p-5 rounded-2xl bg-black/50 border border-white/10 hover:border-cyan-500/40 transition-colors space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1.5">
+                      <Zap className="w-4 h-4 text-cyan-400" />
+                      <span>5-Key Priority Pool</span>
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">
+                      {cloudStatus?.configuredCount ? `${cloudStatus.configuredCount}/5 Active` : 'Slots 1 → 5'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-300 leading-relaxed font-sans">
+                    Evaluates slots <code className="text-cyan-200 font-mono">1→5</code> sequentially with intelligent classification across recoverable <code className="text-cyan-200 font-mono">401/429/502/503</code> errors while stopping immediately on invalid models or non-retryable limits.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-black/50 border border-white/10 hover:border-purple-500/40 transition-colors space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-purple-300 flex items-center gap-1.5">
+                      <Cpu className="w-4 h-4 text-purple-400" />
+                      <span>Mid-Stream Protection</span>
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/25">
+                      SSE Guard
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-300 leading-relaxed font-sans">
+                    Pre-token probing lets keys rotate cleanly before output begins. Once tokens stream to your screen, partial output is preserved safely with a one-click retry banner and zero duplicate text.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-black/50 border border-white/10 hover:border-emerald-500/40 transition-colors space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-emerald-300 flex items-center gap-1.5">
+                      <Lock className="w-4 h-4 text-emerald-400" />
+                      <span>Edge Secret Isolation</span>
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                      Zero Client Leak
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-300 leading-relaxed font-sans">
+                    Credentials stay strictly inside Cloudflare Pages production secrets. Browser bundles never ship API keys, while diagnostics expose only safe metadata like active slot, latency, and error category.
+                  </p>
+                </div>
+              </div>
+
+              {/* Direct Quick Launch Workflows */}
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">
+                <span className="text-[11px] font-mono text-gray-400">
+                  Instant Launch Workflows in /chat:
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: 'code', label: '⚡ Code Architecture' },
+                    { id: 'math', label: '📐 Math & Proofs' },
+                    { id: 'script', label: '🎬 Screenplay Studio' },
+                    { id: 'image', label: '🎨 Visual Concepting' }
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => handleLaunch(item.id)}
+                      className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-cyan-500/15 text-gray-200 hover:text-cyan-200 border border-white/10 hover:border-cyan-500/30 text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>{item.label}</span>
+                      <ArrowRight className="w-3 h-3 opacity-70" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ========================================================================= */}
           {/* INTERACTIVE LIVE PLAYGROUND (TEST GIRIONIX AI RIGHT HERE ON THE PAGE!)      */}
           {/* ========================================================================= */}
           <section className="max-w-6xl mx-auto px-6 space-y-6">
@@ -733,7 +856,7 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
                       <div className="flex items-center justify-between text-[11px] text-gray-400 pb-2 border-b border-white/10">
                         <span className="text-cyan-400 font-bold flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Gemini 2.5 Pro Output with Code Execution</span>
+                          <span>Nemotron 3 Ultra 550B • Multi-Model Cloud Stream</span>
                         </span>
                         <div className="flex items-center gap-2 text-[10px]">
                           <span className="text-cyan-300">⏱ 640ms</span>
@@ -763,7 +886,7 @@ export default function IntroducingGirionixPage({ isOpen, onClose, onLaunchApp, 
                     <div className="lg:col-span-5 p-4 rounded-2xl bg-black/60 border border-white/10 space-y-3 font-mono text-xs shadow-xl">
                       <div className="font-bold text-white flex items-center justify-between pb-2 border-b border-white/10">
                         <span>Run Settings</span>
-                        <span className="text-cyan-400 text-[10px]">Gemini 2.5 Pro</span>
+                        <span className="text-cyan-400 text-[10px]">OpenRouter • 5-Key Pool</span>
                       </div>
                       <div className="space-y-2 text-[11px]">
                         <div className="flex justify-between text-gray-300">
@@ -1498,8 +1621,8 @@ export default function NeuralPulseSphere() {
                 </div>
 
                 <button
-                  onClick={handleLaunch}
-                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-purple-500 text-black font-black text-xs shadow-glow-cyan hover:scale-105 transition-all flex items-center gap-1.5"
+                  onClick={() => handleLaunch('chat')}
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-purple-500 text-black font-black text-xs shadow-glow-cyan hover:scale-105 transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Launch Girionix AI Free</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1518,7 +1641,7 @@ export default function NeuralPulseSphere() {
 
             <div className="flex items-center gap-1.5 text-xs font-mono">
               <button
-                onClick={handleLaunch}
+                onClick={() => handleLaunch('chat')}
                 className="px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 text-black font-black text-xs shadow-glow-cyan hover:scale-105 transition-all flex items-center gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1681,7 +1804,7 @@ export default function NeuralPulseSphere() {
       {/* TAB 2: DEDICATED INSTALLERS & SYSTEM REQUIREMENTS MATRIX                  */}
       {/* ========================================================================= */}
       {activeTab === 'requirements' && (
-        <div className="relative z-10 max-w-6xl mx-auto px-6 py-12 space-y-12 animate-fadeIn">
+        <div className="relative z-10 max-w-6xl mx-auto px-6 py-12 pb-24 space-y-12 animate-fadeIn">
           {/* DEDICATED STANDALONE DOWNLOADS SECTION */}
           <div className="p-8 rounded-3xl bg-gradient-to-r from-cyan-950/50 via-slate-900 to-purple-950/40 border border-cyan-500/40 space-y-6 shadow-2xl">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
@@ -2245,7 +2368,7 @@ export default function NeuralPulseSphere() {
       {/* TAB 3: EXPANDED COMPARISON MATRIX & STRATEGIC VALUE PROPOSITION           */}
       {/* ========================================================================= */}
       {activeTab === 'comparison' && (
-        <div className="relative z-10 max-w-6xl mx-auto px-6 py-12 space-y-12 animate-fadeIn">
+        <div className="relative z-10 max-w-6xl mx-auto px-6 py-12 pb-24 space-y-12 animate-fadeIn">
           {/* Header Section */}
           <section id="comparison" className="space-y-4 text-center">
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-purple-500/15 text-purple-300 text-xs font-mono font-bold border border-purple-500/30">
@@ -2632,8 +2755,8 @@ export default function NeuralPulseSphere() {
 
             <div className="flex items-center gap-3 shrink-0">
               <button
-                onClick={onClose}
-                className="px-6 py-3 rounded-full bg-white text-black font-extrabold text-xs hover:bg-gray-200 transition-all shadow-lg hover:scale-105 flex items-center gap-2"
+                onClick={() => handleLaunch('chat')}
+                className="px-6 py-3 rounded-full bg-white text-black font-extrabold text-xs hover:bg-gray-200 transition-all shadow-lg hover:scale-105 flex items-center gap-2 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-cyan-600" />
                 <span>Start Using</span>

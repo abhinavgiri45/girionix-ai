@@ -126,6 +126,30 @@ export default function App() {
   const handleOpenWhySwitch = () => {
     setIntroTab('comparison');
     setIsAboutOpen(true);
+    try {
+      if (typeof window !== 'undefined' && window.location.pathname.toLowerCase().replace(/\/+$/, '') !== '/intro') {
+        window.history.pushState({ path: '/intro' }, '', '/intro' + window.location.search);
+      }
+    } catch (_) {}
+  };
+
+  const handleOpenAbout = (tab = 'overview') => {
+    setIntroTab(tab);
+    setIsAboutOpen(true);
+    try {
+      if (typeof window !== 'undefined' && window.location.pathname.toLowerCase().replace(/\/+$/, '') !== '/intro') {
+        window.history.pushState({ path: '/intro' }, '', '/intro' + window.location.search);
+      }
+    } catch (_) {}
+  };
+
+  const handleLaunchFromIntro = (target) => {
+    handleCloseIntro();
+    if (typeof target === 'string' && target && target !== 'chat' && target !== 'overview') {
+      try {
+        window.dispatchEvent(new CustomEvent('girionix:starter', { detail: { target } }));
+      } catch (_) {}
+    }
   };
 
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
@@ -209,7 +233,7 @@ export default function App() {
     const isApp = storage.isAppInstalled();
     const savedName = storage.getUserName();
     setUserName(savedName || '');
-    if (!storage.isProfileConfigured() && !isOfficeMode) {
+    if (!storage.isProfileConfigured() && !isOfficeMode && !isAboutOpen) {
       setIsNameModalOpen(true);
     }
 
@@ -254,6 +278,33 @@ export default function App() {
 
     return () => clearInterval(updateInterval);
   }, [isOfficeMode]);
+
+  // Sync browser Back/Forward navigation between /intro, /chat, and /orbit
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const nextPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+      if (nextPath === '/intro' || nextPath === '/about') {
+        setIsAboutOpen(true);
+      } else if (nextPath === '/orbit' || nextPath === '/office') {
+        setIsAboutOpen(false);
+        setIsOrbitWorkstationActive(true);
+      } else {
+        setIsAboutOpen(false);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Re-evaluate onboarding modal once visitor leaves /intro for /chat
+  useEffect(() => {
+    if (!isAboutOpen && !isOfficeMode && !giriOrbitBridge.isOrbitMode() && !storage.isProfileConfigured()) {
+      setIsNameModalOpen(true);
+    } else if (isAboutOpen) {
+      setIsNameModalOpen(false);
+    }
+  }, [isAboutOpen, isOfficeMode]);
 
   // Deep URL & Route Synchronization for dedicated /chat, /intro, /orbit links
   useEffect(() => {
@@ -388,10 +439,7 @@ export default function App() {
         isCollapsed={isSidebarCollapsed}
         setIsCollapsed={setIsSidebarCollapsed}
         onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenAbout={() => {
-          setIntroTab('overview');
-          setIsAboutOpen(true);
-        }}
+        onOpenAbout={() => handleOpenAbout('overview')}
         onOpenWhySwitch={handleOpenWhySwitch}
         onOpenDownload={() => setIsDownloadOpen(true)}
         onOpenProStatus={() => setIsProStatusOpen(true)}
@@ -404,10 +452,7 @@ export default function App() {
         <Header
           onOpenTools={() => setIsToolsOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
-          onOpenAbout={() => {
-            setIntroTab('overview');
-            setIsAboutOpen(true);
-          }}
+          onOpenAbout={() => handleOpenAbout('overview')}
           onOpenWhySwitch={handleOpenWhySwitch}
           onOpenDownload={() => setIsDownloadOpen(true)}
           onOpenProStatus={() => setIsProStatusOpen(true)}
@@ -435,10 +480,7 @@ export default function App() {
             setActiveSessionId={setActiveSessionId}
             onCreateNewSession={handleCreateNewSession}
             onOpenVoiceModal={() => setIsVoiceModeOpen(true)}
-            onOpenAbout={() => {
-              setIntroTab('overview');
-              setIsAboutOpen(true);
-            }}
+            onOpenAbout={() => handleOpenAbout('overview')}
             onOpenWhySwitch={handleOpenWhySwitch}
             onOpenDownload={() => setIsDownloadOpen(true)}
             onOpenSettings={() => setIsSettingsOpen(true)}
@@ -479,9 +521,7 @@ export default function App() {
         isOpen={isAboutOpen}
         initialTab={introTab}
         onClose={handleCloseIntro}
-        onLaunchApp={() => {
-          handleCloseIntro();
-        }}
+        onLaunchApp={handleLaunchFromIntro}
         onOpenDownload={() => {
           handleCloseIntro();
           setIsDownloadOpen(true);
@@ -523,8 +563,8 @@ export default function App() {
         activeModel={activeModel}
       />
 
-      {/* Welcome Name Onboarding Modal */}
-      {!isOfficeMode && (
+      {/* Welcome Name Onboarding Modal (never blocks /intro landing experience) */}
+      {!isOfficeMode && !isAboutOpen && (
         <WelcomeNameModal
           isOpen={isNameModalOpen}
           currentUserName={userName}
@@ -555,6 +595,9 @@ export default function App() {
         onClose={() => setIsCommandPaletteOpen(false)}
         setActiveModel={handleSetActiveModel}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenTools={() => setIsToolsOpen(true)}
+        onOpenAbout={() => handleOpenAbout('overview')}
+        onNewChat={handleCreateNewSession}
       />
 
       {/* Universal API & Engine Settings Modal */}

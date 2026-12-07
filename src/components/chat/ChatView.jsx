@@ -189,6 +189,34 @@ export default function ChatView({
     };
   }, [activeModel, setActiveModel]);
 
+  // Listen for studio starter prompts triggered from /intro or Command Palette
+  useEffect(() => {
+    const STARTER_MAP = {
+      code: '/code Build a clean, production-ready ',
+      math: '/math Derive step-by-step with KaTeX proof: ',
+      script: 'Write a compelling screenplay scene in Fountain format for: ',
+      image: 'Design a vivid 8K visual concept prompt for: ',
+      video: 'Create a 4-shot cinematic storyboard sequence for: ',
+      audio: 'Compose a dynamic soundscape & lyrical concept for: ',
+      'ai-studio': 'Let us brainstorm and architect: '
+    };
+    const handleStarter = (event) => {
+      const target = event?.detail?.target;
+      const starter = STARTER_MAP[target];
+      if (!starter) return;
+      setInput(starter);
+      setTimeout(() => {
+        if (textareaRef.current) {
+          textareaRef.current.focus();
+          const len = starter.length;
+          textareaRef.current.setSelectionRange?.(len, len);
+        }
+      }, 60);
+    };
+    window.addEventListener('girionix:starter', handleStarter);
+    return () => window.removeEventListener('girionix:starter', handleStarter);
+  }, []);
+
 
   const abortControllerRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -901,6 +929,14 @@ Whenever asked about your identity, what model you are, which version you are ru
               onOpenAbout={onOpenAbout}
               onOpenWhySwitch={onOpenWhySwitch}
               onOpenStudioTab={onOpenStudioTab}
+              onPrefillPrompt={(val) => {
+                setInput(val);
+                if (val === '/') {
+                  setShowSlashMenu(true);
+                  setSlashFilter('');
+                }
+                setTimeout(() => textareaRef.current?.focus(), 20);
+              }}
               onSelectPrompt={(p) => {
                 setInput(p);
                 handleSend(p);
@@ -957,8 +993,8 @@ Whenever asked about your identity, what model you are, which version you are ru
           )}
 
 
-          {/* Main Unified Input Card matching GranthMind screenshot */}
-          <div className="relative rounded-3xl bg-[#14151b] border border-white/[0.08] focus-within:border-cyan-500/40 focus-within:ring-1 focus-within:ring-cyan-500/20 transition-all shadow-2xl p-3 flex flex-col">
+          {/* Main Unified Input Card */}
+          <div className="relative rounded-3xl bg-[#12141c]/95 border border-white/[0.1] focus-within:border-cyan-500/45 focus-within:ring-1 focus-within:ring-cyan-500/20 focus-within:shadow-[0_0_24px_rgba(34,211,238,0.08)] transition-all shadow-2xl p-3 flex flex-col">
             {/* Live Token & Character Counter HUD */}
             {input.trim().length > 0 && (
               <div className="flex items-center justify-between px-2 pt-0.5 pb-1.5 text-[11px] font-mono text-gray-400 border-b border-white/5 mb-1.5 animate-fadeIn">
@@ -1100,8 +1136,9 @@ Whenever asked about your identity, what model you are, which version you are ru
                       e.stopPropagation();
                       setIsEngineDropdownOpen(prev => !prev);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-cyan-300 border border-white/10 transition-all cursor-pointer select-none active:scale-95"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-cyan-300 border border-white/10 transition-all cursor-pointer select-none active:scale-95"
                   >
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                     <span>{getModelDisplayName(activeModel, 'chat')}</span>
                     <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isEngineDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>

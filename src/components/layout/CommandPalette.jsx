@@ -9,27 +9,26 @@ import {
   Settings, 
   Sparkles, 
   Zap, 
-  Terminal,
-  Cpu
+  Cpu,
+  Globe,
+  Wrench,
+  PlusCircle
 } from 'lucide-react';
-import { STUDIO_MODES, AI_MODELS } from '../../services/modelCatalog';
+import { AI_MODELS } from '../../services/modelCatalog';
 
 export default function CommandPalette({
   isOpen,
   onClose,
-  setCurrentStudio,
   setActiveModel,
   onOpenSettings,
-  onRunPrompt
+  onOpenTools,
+  onOpenAbout,
+  onNewChat
 }) {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        onClose ? (!isOpen ? null : null) : null;
-      }
       if (e.key === 'Escape' && isOpen) {
         onClose();
       }
@@ -40,52 +39,96 @@ export default function CommandPalette({
 
   if (!isOpen) return null;
 
+  const dispatchStarter = (target) => {
+    try {
+      window.dispatchEvent(new CustomEvent('girionix:starter', { detail: { target } }));
+    } catch (_) {}
+    onClose();
+  };
+
+  const switchModelById = (id) => {
+    const m = AI_MODELS.find(x => x.id === id) || AI_MODELS[0];
+    if (m && setActiveModel) setActiveModel(m);
+    onClose();
+  };
+
   const quickActions = [
     {
-      id: 'studio-code',
-      title: 'Open Superhuman Dev Studio',
-      category: 'Studios',
-      icon: <Code2 className="w-4 h-4 text-purple-400" />,
-      action: () => { setCurrentStudio('code'); onClose(); }
+      id: 'new-session',
+      title: 'Start New Conversation Session',
+      category: 'Workspace',
+      icon: <PlusCircle className="w-4 h-4 text-cyan-400" />,
+      action: () => { onNewChat?.(); onClose(); }
     },
     {
-      id: 'studio-math',
-      title: 'Open Deep Math & Scientific Lab',
-      category: 'Studios',
+      id: 'open-intro',
+      title: 'Open Girionix AI Introduction & Architecture (/intro)',
+      category: 'Navigation',
+      icon: <Globe className="w-4 h-4 text-purple-400" />,
+      action: () => { onOpenAbout?.(); onClose(); }
+    },
+    {
+      id: 'open-tools',
+      title: 'Open Tools Hub, Personas & Backups',
+      category: 'Workspace',
+      icon: <Wrench className="w-4 h-4 text-emerald-400" />,
+      action: () => { onOpenTools?.(); onClose(); }
+    },
+    {
+      id: 'starter-code',
+      title: 'Fullstack Engineering & Code Prompt',
+      category: 'Quick Launchers',
+      icon: <Code2 className="w-4 h-4 text-cyan-400" />,
+      action: () => dispatchStarter('code')
+    },
+    {
+      id: 'starter-math',
+      title: 'Deep Math Proof & Symbolic Analysis Prompt',
+      category: 'Quick Launchers',
       icon: <Sigma className="w-4 h-4 text-emerald-400" />,
-      action: () => { setCurrentStudio('math'); onClose(); }
+      action: () => dispatchStarter('math')
     },
     {
-      id: 'studio-image',
-      title: 'Open VisionForge 8K Image Studio',
-      category: 'Studios',
+      id: 'starter-image',
+      title: 'Concept Visual & Diagram Generation Prompt',
+      category: 'Quick Launchers',
       icon: <ImageIcon className="w-4 h-4 text-rose-400" />,
-      action: () => { setCurrentStudio('image'); onClose(); }
+      action: () => dispatchStarter('image')
     },
     {
-      id: 'studio-video',
-      title: 'Open MotionLab Cinematic Video Studio',
-      category: 'Studios',
+      id: 'starter-script',
+      title: 'Cinema Screenplay & Storyboard Prompt',
+      category: 'Quick Launchers',
       icon: <Clapperboard className="w-4 h-4 text-amber-400" />,
-      action: () => { setCurrentStudio('video'); onClose(); }
+      action: () => dispatchStarter('script')
     },
     {
-      id: 'model-deepseek',
-      title: 'Switch Engine to ⚡ Girionix Deep Reasoner',
-      category: 'AI Engines',
+      id: 'model-flagship',
+      title: 'Switch Engine to ⚡ Nemotron 3 Ultra 550B (Flagship)',
+      category: 'AI Engines (OpenRouter)',
       icon: <Cpu className="w-4 h-4 text-purple-400" />,
-      action: () => {
-        const m = AI_MODELS.find(x => x.id === 'deepseek/deepseek-r1');
-        if (m) setActiveModel(m);
-        onClose();
-      }
+      action: () => switchModelById('nvidia/nemotron-3-ultra-550b-a55b:free')
+    },
+    {
+      id: 'model-flash',
+      title: 'Switch Engine to ⚡ ERNIE 5.5 Flash (Ultra-Fast)',
+      category: 'AI Engines (OpenRouter)',
+      icon: <Zap className="w-4 h-4 text-cyan-400" />,
+      action: () => switchModelById('baidu/ernie-5.5-flash-preview:free')
+    },
+    {
+      id: 'model-vision',
+      title: 'Switch Engine to ⚡ Nemotron 3.5 Super VL (Multimodal)',
+      category: 'AI Engines (OpenRouter)',
+      icon: <MessageSquare className="w-4 h-4 text-pink-400" />,
+      action: () => switchModelById('nvidia/nemotron-3.5-super-vl:free')
     },
     {
       id: 'settings-key',
-      title: 'Configure Universal API & Engine Hub',
+      title: 'Configure Engine, Diagnostics & Preferences',
       category: 'Configuration',
       icon: <Settings className="w-4 h-4 text-cyan-400" />,
-      action: () => { onOpenSettings(); onClose(); }
+      action: () => { onOpenSettings?.(); onClose(); }
     }
   ];
 
